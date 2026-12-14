@@ -5047,7 +5047,7 @@ async function renderConsultation(container, param) {
           <p id="chat-error" class="chat-error" role="alert"></p>
           <div class="ai-chat-input-row">
             <label for="chat-input" class="sr-only">Tin nhắn cho trợ lý AI</label>
-            <textarea id="chat-input" rows="1" maxlength="6000" placeholder="Bạn muốn tìm hiểu điều gì?"></textarea>
+            <textarea id="chat-input" rows="1" maxlength="12000" placeholder="Bạn muốn tìm hiểu điều gì?"></textarea>
             <button id="chat-send" type="submit" class="chat-send-button" aria-label="Gửi tin nhắn" title="Gửi tin nhắn" disabled><i data-lucide="arrow-up" class="size-5" aria-hidden="true"></i></button>
             <button id="chat-stop" type="button" class="chat-stop-button" aria-label="Dừng phản hồi" title="Dừng phản hồi" hidden><i data-lucide="square" class="size-4" aria-hidden="true"></i></button>
           </div>

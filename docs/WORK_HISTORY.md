@@ -5,6 +5,15 @@
 
 ---
 
+## [2026-12-14] Codex — Tăng giới hạn nhập câu hỏi trong chat AI
+
+- Cho phép nhập tối đa 12.000 ký tự trong ô chat, đồng bộ với giới hạn của máy chủ.
+- Cập nhật bản JavaScript phục vụ trên Vercel và số phiên bản để trình duyệt tải mã mới.
+
+Giới hạn cũ là 6.000 ký tự. Kiểm tra cú pháp JavaScript và xác nhận bản triển khai khớp với mã nguồn.
+
+
+
 
 ## [2026-11-18] Antigravity — Khắc phục GitHub Push Protection (loại bỏ thông tin bí mật khỏi Git)
 

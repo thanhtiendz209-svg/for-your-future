@@ -7,6 +7,8 @@
 
 ## 🔴 PRIORITY 1 — Cần làm ngay
 
+- [x] Tăng giới hạn nhập câu hỏi trong chat AI — 2026-12-14 Codex.
+
 - [x] Khắc phục GitHub Push Protection: loại bỏ mật khẩu Aiven thật khỏi .env.example, docs/CODEX_PROMPT.md, docker-compose.yml và config.py; chuẩn hóa .gitignore; amend commit an toàn — 2026-11-18 Antigravity.
 
 - [x] Cập nhật khóa Gemini và cấu hình Neo4j Aura theo yêu cầu, thống nhất đọc .env; kiểm tra dịch vụ thành công và khởi động lại web cổng 8000. Hủy việc đưa mã lên GitHub theo chỉ dẫn — 2026-11-17 Codex.
