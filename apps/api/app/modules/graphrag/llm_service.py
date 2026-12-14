@@ -35,6 +35,9 @@ GEMINI_OPENAI_URL: str = settings.GEMINI_OPENAI_BASE_URL.rstrip("/") + "/chat/co
 
 BLOCKED_FINISH_REASONS = {"content_filter", "SAFETY", "RECITATION", "BLOCKLIST", "PROHIBITED_CONTENT", "SPII"}
 RETRYABLE_GENERATION_ERRORS = {"connection", "busy", "timeout", "length"}
+ADVISORY_OUTPUT_TOKENS = 4096
+MAX_RETRY_OUTPUT_TOKENS = 8192
+COMPLETE_ATTEMPT_SECONDS = 45
 
 
 class GeminiStreamInterrupted(Exception):
@@ -121,6 +124,8 @@ async def _gemini_sse(client, url, headers, body, *, native=False) -> AsyncGener
 
 async def _read_complete_native_answer(client, url, headers, body) -> str:
     response = await client.post(url, headers=headers, json=body)
+    if not response.is_success:
+        logger.warning("Gemini native generation HTTP %s", response.status_code)
     if response.status_code in (429, 503):
         raise GeminiStreamInterrupted("busy")
     response.raise_for_status()
@@ -147,10 +152,10 @@ async def _read_complete_native_answer(client, url, headers, body) -> str:
 
 async def _complete_gemini_response(client, compatibility_body, native_body) -> str:
     # The site already displays a whole answer. Keep partial attempts internal.
-    for native, seconds in ((True, 24), (False, 18)):
+    for native in (True, False):
         protocol = "native JSON" if native else "compatibility SSE"
         try:
-            async with asyncio.timeout(seconds):
+            async with asyncio.timeout(COMPLETE_ATTEMPT_SECONDS):
                 if native:
                     url = f"https://generativelanguage.googleapis.com/v1beta/models/{GEMINI_MODEL}:generateContent"
                     return await _read_complete_native_answer(client, url, {"x-goog-api-key": GEMINI_API_KEY}, native_body)
@@ -166,6 +171,9 @@ async def _complete_gemini_response(client, compatibility_body, native_body) -> 
         logger.warning("Gemini complete answer interrupted via %s: reason=%s", protocol, reason)
         if not native or reason not in RETRYABLE_GENERATION_ERRORS:
             raise GeminiStreamInterrupted(reason)
+        if reason == "length" and compatibility_body["max_tokens"] < MAX_RETRY_OUTPUT_TOKENS:
+            retry_limit = min(compatibility_body["max_tokens"] * 2, MAX_RETRY_OUTPUT_TOKENS)
+            compatibility_body = {**compatibility_body, "max_tokens": retry_limit}
         if reason == "busy":
             await asyncio.sleep(0.8)
 
@@ -201,7 +209,7 @@ async def stream_gemini_messages(
     if system:
         native_body["systemInstruction"] = {"parts": [{"text": system}]}
     if complete_response:
-        async with httpx.AsyncClient(timeout=httpx.Timeout(25.0, connect=8.0)) as client:
+        async with httpx.AsyncClient(timeout=httpx.Timeout(COMPLETE_ATTEMPT_SECONDS, connect=8.0)) as client:
             yield await _complete_gemini_response(client, compatibility_body, native_body)
         return
     attempts = [
@@ -495,7 +503,9 @@ async def stream_portfolio_tokens(
     has_text = False
     try:
         async for token in stream_gemini_messages(
-            messages, temperature=0.3, prefer_native=prefer_native, complete_response=complete_response,
+            messages, temperature=0.3,
+            max_tokens=ADVISORY_OUTPUT_TOKENS if complete_response else 1500,
+            prefer_native=prefer_native, complete_response=complete_response,
         ):
             has_text = has_text or bool(token.strip())
             yield token

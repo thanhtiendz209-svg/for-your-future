@@ -33,7 +33,7 @@ try:
         PortfolioRecommendationResponse
     )
     from app.modules.graphrag.recommender import rank_and_score_programs, build_portfolio_recommendations
-    from app.modules.graphrag.llm_service import GeminiStreamInterrupted, stream_gemini_messages
+    from app.modules.graphrag.llm_service import ADVISORY_OUTPUT_TOKENS, GeminiStreamInterrupted, stream_gemini_messages
 except ImportError:
     try:
         from ..integrations.neo4j.client import execute_query_async
@@ -45,7 +45,7 @@ except ImportError:
             PortfolioRecommendationResponse
         )
         from ..modules.graphrag.recommender import rank_and_score_programs, build_portfolio_recommendations
-        from ..modules.graphrag.llm_service import GeminiStreamInterrupted, stream_gemini_messages
+        from ..modules.graphrag.llm_service import ADVISORY_OUTPUT_TOKENS, GeminiStreamInterrupted, stream_gemini_messages
     except ImportError:
         from database import execute_query_async
         from models.query_builder import CypherQueryBuilder
@@ -56,7 +56,7 @@ except ImportError:
             PortfolioRecommendationResponse
         )
         from recommender import rank_and_score_programs, build_portfolio_recommendations
-        from llm_service import GeminiStreamInterrupted, stream_gemini_messages
+        from llm_service import ADVISORY_OUTPUT_TOKENS, GeminiStreamInterrupted, stream_gemini_messages
 
 logger = logging.getLogger("graphrag.agent.graph")
 
@@ -511,7 +511,7 @@ async def node_lookup_info(state: AgentState, writer: StreamWriter) -> Dict[str,
         reply = await _write_gemini_answer(
             writer,
             [{"role": "system", "content": sys_prompt}, {"role": "user", "content": user_content}],
-            temperature=0.35, max_tokens=1500,
+            temperature=0.35, max_tokens=ADVISORY_OUTPUT_TOKENS if complete_response else 1500,
             prefer_native=state.get("prefer_native", False), complete_response=complete_response,
         )
     except GeminiStreamInterrupted as error:

@@ -151,14 +151,18 @@ async def test_complete_response_uses_native_json_and_skips_thought(monkeypatch)
 @pytest.mark.parametrize("backup_finished", [True, False])
 async def test_complete_response_never_yields_partial_attempts(monkeypatch, backup_finished):
     paths = []
+    output_limits = []
 
     def reply(request):
         paths.append(request.url.path)
+        payload = json.loads(request.content)
         if len(paths) == 1:
+            output_limits.append(payload["generationConfig"]["maxOutputTokens"])
             return httpx.Response(200, json={"candidates": [{
                 "finishReason": "MAX_TOKENS",
                 "content": {"parts": [{"text": "Câu trả lời dang dở"}]},
             }]})
+        output_limits.append(payload["max_tokens"])
         frames = [
             sse({"choices": [{"delta": {"content": "Kết quả "}}]}),
             sse({"choices": [{"delta": {"content": "đầy đủ."}}]}),
@@ -170,7 +174,9 @@ async def test_complete_response_never_yields_partial_attempts(monkeypatch, back
     client = httpx.AsyncClient(transport=httpx.MockTransport(reply))
     monkeypatch.setattr(llm_service.httpx, "AsyncClient", lambda **kwargs: client)
     tokens = llm_service.stream_gemini_messages(
-        [{"role": "user", "content": "So sánh các trường"}], complete_response=True,
+        [{"role": "user", "content": "So sánh các trường"}],
+        max_tokens=llm_service.ADVISORY_OUTPUT_TOKENS,
+        complete_response=True,
     )
     async with aclosing(tokens):
         if backup_finished:
@@ -179,6 +185,7 @@ async def test_complete_response_never_yields_partial_attempts(monkeypatch, back
             with pytest.raises(llm_service.GeminiStreamInterrupted, match="connection"):
                 await anext(tokens)
     assert len(paths) == 2 and paths[-1].endswith("/chat/completions")
+    assert output_limits == [4096, 8192]
 
 
 @pytest.mark.asyncio

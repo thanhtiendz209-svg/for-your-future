@@ -5,6 +5,15 @@
 
 ---
 
+## [2026-12-14] Codex — Sửa giới hạn khiến câu trả lời AI dài bị ngắt
+
+- Tăng ngân sách trả lời tư vấn lên 4.096 token. Khi Gemini báo hết chỗ viết, lần thử dự phòng có thể dùng tối đa 8.192 token.
+- Cho phép nhập tối đa 12.000 ký tự và giữ trọn câu hỏi dài trong ngữ cảnh các lượt sau.
+
+Trên production, cùng một câu hỏi yêu cầu 10 mục chạm giới hạn ở cả hai lần gọi Gemini. Câu ngắn với khóa hiện tại thành công. Kiểm thử bao phủ ngân sách lần thử lại, việc chỉ hiển thị câu trả lời hoàn chỉnh và ngữ cảnh câu hỏi dài.
+
+Tra cứu thông tin tuyển sinh còn phụ thuộc vào khả năng kết nối kho dữ liệu Neo4j. Nhật ký của phép thử cho thấy lỗi phân giải tên máy chủ này.
+
 
 ## [2026-11-18] Antigravity — Khắc phục GitHub Push Protection (loại bỏ thông tin bí mật khỏi Git)
 

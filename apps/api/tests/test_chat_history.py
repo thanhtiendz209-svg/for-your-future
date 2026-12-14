@@ -47,6 +47,7 @@ class ChatTests(unittest.TestCase):
   greeting = self.client.post(path + '/stream', json={'prompt': 'Xin chào'})
   self.assertEqual(greeting.status_code, 200, greeting.text)
   received = []
+  long_prompt = 'So sánh ngành công nghệ thông tin. ' + 'Bối cảnh. ' * 700 + 'Nhớ đối chiếu thời gian tự học.'
 
   async def reply(**kwargs):
    received.append(kwargs)
@@ -55,7 +56,7 @@ class ChatTests(unittest.TestCase):
    yield {'type': 'done'}
 
   with patch('app.modules.consultation.history_router.career_advisory_service.run_advisory_flow', new=reply):
-   for prompt in ('Ngành công nghệ thông tin', 'Còn học phí thì sao?'):
+   for prompt in (long_prompt, 'Còn học phí thì sao?'):
     response = self.client.post(path + '/stream', json={'prompt': prompt})
     self.assertEqual(response.status_code, 200, response.text)
     self.assertIn('Kết quả **có nguồn**', response.text)
@@ -64,7 +65,7 @@ class ChatTests(unittest.TestCase):
     self.assertIn('[DONE]', response.text)
 
   self.assertEqual(received[-1]['profile_data']['student_id'], 'alice')
-  self.assertIn({'role': 'user', 'content': 'Ngành công nghệ thông tin'}, received[-1]['history'])
+  self.assertIn({'role': 'user', 'content': long_prompt}, received[-1]['history'])
   self.assertTrue(any(message['role'] == 'assistant' for message in received[-1]['history']))
   rows = self.client.get(path).json()
   self.assertEqual(len(rows), 6)

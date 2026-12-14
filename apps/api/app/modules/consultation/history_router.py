@@ -20,6 +20,7 @@ from app.modules.graphrag.router import extract_user_profile_data
 logger = logging.getLogger("graphrag.history_router")
 router=APIRouter(prefix='/chat/sessions',tags=['Chat history'])
 SSE_KEEPALIVE_SECONDS = 8.0
+MAX_CHAT_PROMPT_CHARS = 12000
 
 
 class AccountChatResponse(StreamingResponse):
@@ -73,7 +74,7 @@ async def advisory_items_with_keepalive(flow):
             await asyncio.gather(producer, return_exceptions=True)
 
 class MessageRequest(BaseModel):
-    prompt: str=Field(...,min_length=1,max_length=6000)
+    prompt: str = Field(..., min_length=1, max_length=MAX_CHAT_PROMPT_CHARS)
     target_year: int=Field(2026,ge=2024,le=2030)
     message_id: UUID | None = None
 
@@ -157,7 +158,13 @@ async def send(sid: str, req: MessageRequest, user=Depends(get_current_user), db
             thread.title = prompt[:80]
         db.add(ChatMessage(message_id=question_id, session_id=sid, role='user', content=prompt))
 
-    history_data = [{'role': message.role, 'content': message.content[:5000]} for message in history if message.content]
+    history_data = [
+        {
+            'role': message.role,
+            'content': message.content[:MAX_CHAT_PROMPT_CHARS] if message.role == 'user' else message.content[:5000],
+        }
+        for message in history if message.content
+    ]
     is_greeting = prompt.lower().strip('!?. ') in ('xin chào', 'chào', 'hello', 'hi')
     # Request sessions and their ORM objects are closed before the response streams.
     profile_data = None if is_greeting or cached else extract_user_profile_data(db, user)

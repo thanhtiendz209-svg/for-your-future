@@ -15,14 +15,14 @@ from typing import Dict, Any, List, Optional, AsyncGenerator
 
 try:
     from .graph import career_agent_app
-    from app.modules.graphrag.llm_service import GeminiStreamInterrupted, stream_gemini_messages, stream_portfolio_tokens
+    from app.modules.graphrag.llm_service import ADVISORY_OUTPUT_TOKENS, GeminiStreamInterrupted, stream_gemini_messages, stream_portfolio_tokens
 except ImportError:
     try:
         from .graph import career_agent_app
-        from ..modules.graphrag.llm_service import GeminiStreamInterrupted, stream_gemini_messages, stream_portfolio_tokens
+        from ..modules.graphrag.llm_service import ADVISORY_OUTPUT_TOKENS, GeminiStreamInterrupted, stream_gemini_messages, stream_portfolio_tokens
     except ImportError:
         from agent.graph import career_agent_app
-        from llm_service import GeminiStreamInterrupted, stream_gemini_messages, stream_portfolio_tokens
+        from llm_service import ADVISORY_OUTPUT_TOKENS, GeminiStreamInterrupted, stream_gemini_messages, stream_portfolio_tokens
 
 logger = logging.getLogger("graphrag.career_service")
 
@@ -126,7 +126,8 @@ class CareerAdvisoryService:
                         {"role": "user", "content": f"Câu hỏi của học sinh: {prompt}"},
                     ]
                     tokens = stream_gemini_messages(
-                        messages, temperature=0.35, max_tokens=1000,
+                        messages, temperature=0.35,
+                        max_tokens=ADVISORY_OUTPUT_TOKENS if complete_response else 1000,
                         prefer_native=prefer_native, complete_response=complete_response,
                     )
                     async with aclosing(tokens):
