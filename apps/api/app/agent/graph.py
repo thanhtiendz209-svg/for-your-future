@@ -10,7 +10,8 @@ from typing import Dict, Any, List, Optional
 from langgraph.graph import StateGraph, END
 from langgraph.checkpoint.memory import MemorySaver
 from langgraph.types import StreamWriter
-from app.modules.graphrag.lookup_fallback import build_lookup_fallback
+from neo4j.exceptions import DriverError
+from app.modules.graphrag.lookup_fallback import AdmissionsLookupUnavailable, build_lookup_fallback
 
 from .state import AgentState
 from .intent_classifier import classify_intent
@@ -219,7 +220,14 @@ async def node_query_neo4j(state: AgentState) -> Dict[str, Any]:
     query = CypherQueryBuilder.build_recommendation_query(intent, limit=100)
     params = CypherQueryBuilder.extract_query_parameters(intent, limit=100)
 
-    records = await execute_query_async(query, params)
+    try:
+        records = await execute_query_async(query, params)
+    except (DriverError, OSError) as error:
+        raise AdmissionsLookupUnavailable(intent.model_dump()) from error
+    except ValueError as error:
+        if not str(error).startswith("Cannot resolve address "):
+            raise
+        raise AdmissionsLookupUnavailable(intent.model_dump()) from error
     logger.info(f"[Agent Graph] Neo4j retrieved {len(records)} matching programs")
 
     return {

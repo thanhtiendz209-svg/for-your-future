@@ -15,6 +15,7 @@ from app.modules.auth.service import get_current_user
 import logging
 from app.agent.service import career_advisory_service
 from app.modules.graphrag.llm_service import fallback_portfolio_text
+from app.modules.graphrag.lookup_fallback import AdmissionsLookupUnavailable, build_admissions_reference
 from app.modules.graphrag.router import extract_user_profile_data
 
 logger = logging.getLogger("graphrag.history_router")
@@ -213,6 +214,10 @@ async def send(sid: str, req: MessageRequest, user=Depends(get_current_user), db
                         elif kind == 'done':
                             completed = True
                             break
+        except AdmissionsLookupUnavailable as error:
+            logger.warning("Neo4j admission lookup unavailable. Serving the admission reference catalog.")
+            parts.append(build_admissions_reference(error.intent, req.target_year))
+            completed = True
         except Exception:
             logger.exception("Error in advisory streaming flow")
             reason = 'connection'

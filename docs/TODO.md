@@ -7,6 +7,8 @@
 
 ## 🔴 PRIORITY 1 — Cần làm ngay
 
+- [x] Chuyển sang bảng điểm tham khảo khi chat không kết nối được kho tra cứu tuyển sinh Neo4j — 2026-12-14 Codex.
+
 - [x] Sửa giới hạn khiến câu trả lời AI dài bị ngắt — 2026-12-14 Codex.
 
 - [x] Khắc phục GitHub Push Protection: loại bỏ mật khẩu Aiven thật khỏi .env.example, docs/CODEX_PROMPT.md, docker-compose.yml và config.py; chuẩn hóa .gitignore; amend commit an toàn — 2026-11-18 Antigravity.

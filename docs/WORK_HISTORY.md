@@ -5,6 +5,13 @@
 
 ---
 
+## [2026-12-14] Codex — Trả lời tư vấn trường khi Neo4j mất kết nối
+
+- Tái hiện câu hỏi 27 điểm A00 tại TP.HCM trên production và đối chiếu lỗi phân giải địa chỉ Neo4j trong Vercel.
+- Dùng bảng điểm THPT 2026 đóng gói cùng máy chủ để trả lời tham khảo khi luồng tra trường không kết nối được Neo4j.
+- Giữ năm đã chọn, tách điểm theo phương thức THPT và ghi rõ cần đối chiếu tổ hợp trong đề án trường.
+- Kiểm thử câu hỏi thực tế khi giả lập lỗi DNS và trường hợp người dùng chọn năm khác.
+
 ## [2026-12-14] Codex — Sửa giới hạn khiến câu trả lời AI dài bị ngắt
 
 - Tăng ngân sách trả lời tư vấn lên 4.096 token. Khi Gemini báo hết chỗ viết, lần thử dự phòng có thể dùng tối đa 8.192 token.

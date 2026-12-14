@@ -104,6 +104,41 @@ class ChatTests(unittest.TestCase):
   rows = self.client.get(path).json()
   self.assertEqual([(message['role'], message['content']) for message in rows], [('user', prompt)])
 
+ def test_school_recommendation_uses_catalog_when_neo4j_cannot_resolve(self):
+  prompt = 'tôi thi A00 27 điểm ở Hcm học trường nào'
+
+  async def classify(*args):
+   return 'RECOMMEND'
+
+  async def extract(*args):
+   return {'student_score': 27.0, 'student_group_code': 'A00', 'preferred_city': 'TP.HCM'}
+
+  async def query(*args):
+   raise ValueError('Cannot resolve address example.invalid:7687')
+
+  with (
+   patch('app.agent.graph.classify_intent', new=classify),
+   patch('app.agent.graph.extract_slots_with_llm', new=extract),
+   patch('app.agent.graph.execute_query_async', new=query),
+  ):
+   for year in (2026, 2027):
+    with self.subTest(year=year):
+     path = f'/api/v1/chat/sessions/{self.create()}/messages'
+     response = self.client.post(path + '/stream', json={'prompt': prompt, 'target_year': year})
+     self.assertEqual(response.status_code, 200)
+     self.assertIn('[DONE]', response.text)
+     self.assertNotIn('"type": "interrupted"', response.text)
+     saved = self.client.get(path).json()[-1]
+     self.assertEqual(saved['role'], 'assistant')
+     self.assertEqual(saved['evidence'], [])
+     self.assertIn('tổ hợp A00' if year == 2026 else 'Tổ hợp **A00**', saved['content'])
+     if year == 2026:
+      self.assertIn('Điểm THPT 2026 để đối chiếu', saved['content'])
+      self.assertIn('Đại học', saved['content'])
+     else:
+      self.assertIn('chưa thể xác nhận điểm của năm đó', saved['content'])
+      self.assertNotIn('Điểm THPT 2026 để đối chiếu', saved['content'])
+
  def test_saved_question_can_be_retried_and_completed_reply_is_replayed(self):
   path = f'/api/v1/chat/sessions/{self.create()}/messages'
   prompt = 'Phân tích ngành Tài chính - Ngân hàng tại ULAW'

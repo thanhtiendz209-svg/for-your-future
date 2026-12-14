@@ -2,9 +2,94 @@
 
 import math
 import re
+import unicodedata
+from urllib.parse import urlsplit
+
+from app.core.admissions_catalog import CATALOG_YEAR, load_catalog
 
 
 FILTER_LINK = "[Bộ lọc tuyển sinh](https://foryourfuture.vercel.app/#huong-nghiep)"
+
+
+class AdmissionsLookupUnavailable(Exception):
+    def __init__(self, intent: dict):
+        super().__init__("Admissions graph is unavailable")
+        self.intent = intent
+
+
+def _search_key(value: str) -> str:
+    value = unicodedata.normalize("NFD", value.casefold()).replace("đ", "d")
+    return re.sub(r"[^a-z0-9]", "", value)
+
+
+def _city_key(value: str) -> str:
+    key = _search_key(value).removeprefix("thanhpho").removeprefix("tp")
+    return "hochiminh" if key in {"hcm", "saigon"} else key
+
+
+def build_admissions_reference(intent: dict, target_year: int) -> str:
+    score = intent.get("student_score")
+    city = intent.get("preferred_city") or ""
+    group = intent.get("student_group_code")
+    points = f"{score:g}".replace(".", ",")
+    location = f" tại {_text(city)}" if city else ""
+    combination = f" · Tổ hợp **{_text(group)}**" if group else ""
+    sections = [
+        f"**{points} điểm{location}**{combination}",
+        "Kho tra cứu tổ hợp của trường đang tạm gián đoạn.",
+    ]
+
+    if target_year != CATALOG_YEAR:
+        sections.append(f"Bảng điểm tham khảo đang có là năm {CATALOG_YEAR}. "
+                        f"Bạn chọn năm {target_year}, nên mình chưa thể xác nhận điểm của năm đó.")
+    else:
+        try:
+            schools, _ = load_catalog()
+        except (OSError, ValueError):
+            schools = []
+
+        city_key = _city_key(city)
+        school_key = _search_key(intent.get("target_university_code") or intent.get("target_university") or "")
+        majors = [_search_key(value) for value in intent.get("target_career_keywords") or []]
+        candidates = []
+        for school in schools:
+            if city_key and _city_key(school["provinceNew"]) != city_key:
+                continue
+            if school_key and school_key not in _search_key(school["name"]) and school_key != _search_key(school["shortName"]):
+                continue
+            programs = (
+                (admission["value"], program)
+                for program in school["programs"]
+                if not majors or any(major in _search_key(program["name"]) for major in majors)
+                for admission in program["admissions"]
+                if admission["method"] == f"Điểm THPT {CATALOG_YEAR}"
+                and admission["scale"] == 30
+                and admission["value"] is not None
+                and 0 < admission["value"] <= min(score, 30)
+            )
+            best = max(programs, key=lambda item: item[0], default=None)
+            if best:
+                candidates.append((*best, school))
+
+        lines = []
+        for cutoff, program, school in sorted(candidates, key=lambda item: item[0], reverse=True)[:5]:
+            cutoff_text = f"{cutoff:g}".replace(".", ",")
+            school_name = _text(school["name"])
+            program_name = _text(program["name"])
+            source = school["scoreSource"] or school["admissionsUrl"]
+            source_link = f" · [Xem nguồn]({source})" if source and urlsplit(source).scheme in {"http", "https"} else ""
+            lines.append(f"- **{school_name}** · {program_name} · **{cutoff_text} điểm**{source_link}")
+        if lines:
+            sections.extend([
+                f"**Điểm THPT {CATALOG_YEAR} để đối chiếu**\n\n" + "\n".join(lines),
+                "Đây là điểm tham khảo theo phương thức thi THPT. Hãy kiểm tra tổ hợp "
+                f"{_text(group) if group else 'xét tuyển'} và điều kiện trong đề án của từng trường.",
+            ])
+        else:
+            sections.append("Mình chưa tìm được mốc điểm THPT phù hợp trong bảng điểm tham khảo.")
+
+    sections.append(f"Bạn có thể xem thêm tại {FILTER_LINK}.")
+    return "\n\n".join(sections)
 
 
 def _text(value: object) -> str:

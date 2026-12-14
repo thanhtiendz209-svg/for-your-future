@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 from app.core.models_db import AdmissionCriteria, Program, University
 
 CATALOG_PATH = Path(__file__).with_name("admissions_catalog.json.gz")
+CATALOG_YEAR = 2026
 
 
 def load_catalog():
@@ -51,7 +52,7 @@ def catalog_rows(schools, logos):
                 criteria.append({
                     "criteria_id": f"{program['programId']}-{index}",
                     "program_id": program["programId"],
-                    "year": 2026,
+                    "year": CATALOG_YEAR,
                     "method": admission["method"],
                     "benchmark_score": admission["value"],
                     "score_scale": admission["scale"] or 30,
